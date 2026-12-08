@@ -9,6 +9,316 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+/* 3D nutcrackers + Christmas tree rendered with three.js into a transparent 1080×440 strip
+   that is composited onto the bottom of the 1080×1350 poster (poster y 860 → 1300). */
+const RW = 1080, RH = 440;
+async function boot(){
+  const THREE = await import("three");
+  const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
+
+  const canvas = document.createElement("canvas");
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(1);
+  renderer.setSize(RW, RH, false);
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  const camera = new THREE.PerspectiveCamera(24, RW / RH, 0.1, 100);
+  camera.position.set(0, 1.6 * 27.4 / 24 + 0.75, 27.4);
+  camera.lookAt(0, 0.9, 0);
+
+  const FLOOR = -3.95;
+
+  /* ---------- lights ---------- */
+  scene.add(new THREE.HemisphereLight(0x9fb4ff, 0x40200f, 0.55));
+  const key = new THREE.DirectionalLight(0xffe3b5, 2.4);
+  key.position.set(-7, 11, 12);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 1024);
+  Object.assign(key.shadow.camera, { left: -13, right: 13, top: 9, bottom: -6, near: 1, far: 40 });
+  key.shadow.bias = -0.0008;
+  key.shadow.radius = 4;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x7d98ff, 1.6);
+  rim.position.set(6, 7, -9);
+  scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffd7a0, 0.5);
+  fill.position.set(8, 2, 10);
+  scene.add(fill);
+  const treeGlow = new THREE.PointLight(0xffc56b, 3, 9, 2);
+  treeGlow.position.set(0, FLOOR + 3, 3);
+  scene.add(treeGlow);
+
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 14), new THREE.ShadowMaterial({ opacity: 0.38 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = FLOOR;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  /* ---------- materials ---------- */
+  const M = {
+    red: new THREE.MeshPhysicalMaterial({ color: 0xb10f2b, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.12 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xf2c766, metalness: 0.92, roughness: 0.22, envMapIntensity: 1.6 }),
+    black: new THREE.MeshPhysicalMaterial({ color: 0x0f0f13, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06 }),
+    cream: new THREE.MeshPhysicalMaterial({ color: 0xf2ead9, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
+    fluff: new THREE.MeshStandardMaterial({ color: 0xf7f3ec, roughness: 0.95 }),
+    skin: new THREE.MeshPhysicalMaterial({ color: 0xf3c9a3, roughness: 0.48, clearcoat: 0.55, clearcoatRoughness: 0.28 }),
+    nose: new THREE.MeshPhysicalMaterial({ color: 0xf0a98a, roughness: 0.4, clearcoat: 0.6 }),
+    blue: new THREE.MeshPhysicalMaterial({ color: 0x1d3f95, roughness: 0.4, clearcoat: 0.8 }),
+    wood: new THREE.MeshPhysicalMaterial({ color: 0x4a2a14, roughness: 0.5, clearcoat: 0.5 }),
+    eyeW: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.2, clearcoat: 1 }),
+    iris: new THREE.MeshPhysicalMaterial({ color: 0x2a1a10, roughness: 0.15, clearcoat: 1 }),
+    brow: new THREE.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.6 }),
+    lip: new THREE.MeshPhysicalMaterial({ color: 0xb3404a, roughness: 0.4, clearcoat: 0.6 }),
+    spark: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  };
+  const blushTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    gr.addColorStop(0, "rgba(232,96,110,.75)"); gr.addColorStop(1, "rgba(232,96,110,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  M.blush = new THREE.MeshBasicMaterial({ map: blushTex, transparent: true, depthWrite: false });
+
+  const mesh = (geo, mat, x = 0, y = 0, z = 0, parent) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
+    m.castShadow = true; m.receiveShadow = true; if (parent) parent.add(m); return m;
+  };
+  const lathe = pts => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 64);
+  const surf = (r, y, th, tube, mat, parent) => mesh(new THREE.SphereGeometry(tube, 12, 8), mat, r * Math.sin(th), y, r * Math.cos(th), parent);
+  function arcTube(r, y, a0, a1, tube, mat, parent) {
+    const pts = []; for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16; pts.push(new THREE.Vector3(r * Math.sin(a), y, r * Math.cos(a))); }
+    return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, tube, 8, false), mat, 0, 0, 0, parent);
+  }
+  function starShape(r1, r2) {
+    const s = new THREE.Shape();
+    for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? r2 : r1; const x = Math.cos(a) * r, y = Math.sin(a) * r; i ? s.lineTo(x, y) : s.moveTo(x, y); }
+    s.closePath(); return s;
+  }
+
+  /* ---------- nutcracker (local height ≈ 7.5, front = +z) ---------- */
+  function nutcracker() {
+    const g = new THREE.Group();
+    mesh(new THREE.CylinderGeometry(1.32, 1.42, 0.24, 64), M.wood, 0, 0.12, 0, g);
+    mesh(new THREE.CylinderGeometry(1.22, 1.26, 0.12, 64), M.gold, 0, 0.3, 0, g);
+    for (const s of [-1, 1]) {
+      mesh(new THREE.CylinderGeometry(0.33, 0.36, 0.78, 32), M.black, s * 0.4, 0.75, 0, g);
+      const toe = mesh(new THREE.SphereGeometry(0.34, 24, 16), M.black, s * 0.4, 0.48, 0.2, g); toe.scale.set(1, 0.55, 1.3);
+      mesh(new THREE.CylinderGeometry(0.3, 0.32, 1.25, 32), M.cream, s * 0.4, 1.7, 0, g);
+      const stripe = mesh(new THREE.BoxGeometry(0.05, 1.2, 0.08), M.blue, s * 0.7, 1.7, 0.02, g);
+      stripe.rotation.y = s * 0.2;
+    }
+    mesh(new THREE.CylinderGeometry(0.84, 1.02, 0.62, 64, 1, true), M.red, 0, 2.33, 0, g).material.side = THREE.DoubleSide;
+    mesh(new THREE.TorusGeometry(1.01, 0.035, 8, 64), M.gold, 0, 2.03, 0, g).rotation.x = Math.PI / 2;
+    mesh(lathe([[0.86, 2.6], [0.9, 3.0], [0.88, 3.5], [0.76, 3.95], [0.5, 4.08], [0.001, 4.1]]), M.red, 0, 0, 0, g);
+    mesh(new THREE.CylinderGeometry(0.91, 0.91, 0.2, 64), M.black, 0, 2.72, 0, g);
+    mesh(new THREE.BoxGeometry(0.34, 0.26, 0.08), M.gold, 0, 2.72, 0.9, g);
+    for (const y of [3.02, 3.24, 3.46, 3.68]) {
+      const r = y > 3.6 ? 0.86 : 0.905;
+      arcTube(r, y, -0.5, 0.5, 0.028, M.gold, g);
+      surf(r + 0.01, y, -0.52, 0.06, M.gold, g); surf(r + 0.01, y, 0.52, 0.06, M.gold, g);
+    }
+    for (const s of [-1, 1]) {
+      const ep = mesh(new THREE.SphereGeometry(0.32, 24, 12), M.gold, s * 0.86, 3.95, 0, g); ep.scale.set(1.25, 0.42, 1.05);
+      for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.8; mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.26, 6), M.gold, s * (0.86 + 0.4 * Math.cos(a)), 3.8, 0.33 * Math.sin(a), g); }
+      const arm = mesh(new THREE.CapsuleGeometry(0.24, 1.0, 8, 24), M.red, s * 1.08, 3.28, 0.02, g); arm.rotation.z = s * 0.07;
+      mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.14, 32), M.gold, s * 1.12, 2.7, 0.03, g);
+      mesh(new THREE.SphereGeometry(0.25, 24, 16), M.fluff, s * 1.12, 2.47, 0.1, g);
+    }
+    mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.7, 16), M.gold, 1.13, 2.45, 0.34, g);
+    mesh(new THREE.SphereGeometry(0.15, 24, 16), M.gold, 1.13, 4.86, 0.34, g);
+    mesh(new THREE.CylinderGeometry(0.5, 0.56, 0.18, 48), M.gold, 0, 4.1, 0, g);
+    // head
+    mesh(lathe([[0.001, 4.14], [0.5, 4.14], [0.6, 4.22], [0.63, 4.5], [0.63, 5.08], [0.6, 5.26], [0.001, 5.27]]), M.skin, 0, 0, 0, g);
+    for (const s of [-1, 1]) {
+      const hair = mesh(new THREE.SphereGeometry(0.3, 24, 16), M.fluff, s * 0.6, 4.78, -0.08, g); hair.scale.set(0.62, 1.25, 1);
+      const eye = mesh(new THREE.SphereGeometry(0.13, 24, 16), M.eyeW, s * 0.24, 4.93, 0.555, g); eye.scale.set(1, 1.12, 0.38);
+      const iris = mesh(new THREE.SphereGeometry(0.078, 24, 16), M.iris, s * 0.235, 4.915, 0.6, g); iris.scale.set(1, 1.05, 0.45);
+      mesh(new THREE.SphereGeometry(0.024, 8, 8), M.spark, s * 0.235 - 0.028, 4.955, 0.636, g).castShadow = false;
+      const brow = mesh(new THREE.CapsuleGeometry(0.034, 0.2, 4, 8), M.brow, s * 0.25, 5.1, 0.565, g);
+      brow.rotation.z = Math.PI / 2 + s * 0.16; brow.rotation.y = -s * 0.35;
+      const bl = new THREE.Mesh(new THREE.CircleGeometry(0.16, 24), M.blush); bl.position.set(s * 0.37, 4.7, 0.52); bl.rotation.y = s * 0.62; g.add(bl);
+      const mus = mesh(new THREE.SphereGeometry(0.21, 24, 16), M.fluff, s * 0.19, 4.6, 0.6, g); mus.scale.set(1.35, 0.5, 0.55); mus.rotation.z = -s * 0.28;
+      mesh(new THREE.SphereGeometry(0.085, 16, 12), M.fluff, s * 0.43, 4.67, 0.53, g);
+    }
+    mesh(new THREE.SphereGeometry(0.135, 24, 16), M.nose, 0, 4.76, 0.66, g);
+    const smile = mesh(new THREE.TorusGeometry(0.1, 0.022, 8, 24, Math.PI), M.lip, 0, 4.53, 0.635, g); smile.rotation.z = Math.PI;
+    const beard = mesh(new THREE.SphereGeometry(0.62, 40, 24), M.fluff, 0, 4.12, 0.1, g); beard.scale.set(0.98, 0.62, 0.82);
+    // hat
+    mesh(lathe([[0.001, 5.22], [0.66, 5.22], [0.7, 5.32], [0.75, 6.56], [0.71, 6.64], [0.001, 6.65]]), M.black, 0, 0, 0, g);
+    mesh(new THREE.CylinderGeometry(0.715, 0.7, 0.2, 64), M.gold, 0, 5.34, 0, g);
+    mesh(new THREE.CylinderGeometry(0.765, 0.755, 0.11, 64), M.gold, 0, 6.53, 0, g);
+    const emb = mesh(new THREE.ExtrudeGeometry(starShape(0.3, 0.13), { depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 2 }), M.gold, 0, 5.95, 0.72, g);
+    emb.rotation.x = -0.03;
+    mesh(new THREE.SphereGeometry(0.17, 24, 16), M.red, 0, 6.78, 0, g);
+    const plume = mesh(new THREE.SphereGeometry(0.22, 24, 16), M.fluff, 0, 7.15, -0.02, g); plume.scale.set(0.85, 1.9, 0.85);
+    g.scale.setScalar(1.3);
+    return g;
+  }
+
+  const left = nutcracker(), right = nutcracker();
+  right.scale.x *= -1;
+  left.position.set(-9.0, FLOOR, 0.2); right.position.set(9.0, FLOOR, 0.2);
+  scene.add(left, right);
+
+  /* ---------- tree ---------- */
+  const tree = new THREE.Group(), spin = new THREE.Group();
+  tree.position.set(0, FLOOR, -0.4); tree.add(spin); scene.add(tree);
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(20261225);
+  mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.9, 24), M.wood, 0, 0.45, 0, spin);
+  const tiers = [];
+  const greenA = new THREE.Color(0x06301d), greenB = new THREE.Color(0x17603a);
+  for (let k = 0; k < 6; k++) {
+    const y0 = 0.75 + k * 0.76, h = 1.6, r = 2.75 * (1 - k / 6.5);
+    tiers.push({ y0, h, r });
+    const geo = new THREE.ConeGeometry(r, h, 72, 6, false);
+    const pos = geo.attributes.position, col = [];
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const f = (h / 2 - y) / h; // 0 top → 1 bottom
+      const a = Math.atan2(z, x);
+      const scal = 1 + f * f * (0.13 * Math.sin(a * 11 + k) + 0.05 * Math.sin(a * 23 + k * 2));
+      pos.setXYZ(i, x * scal, y - f * f * 0.18 * (1 + Math.sin(a * 11 + k)), z * scal);
+      const c = greenA.clone().lerp(greenB, 0.25 + 0.6 * (1 - f) * 0.6 + 0.2 * Math.max(0, Math.sin(a * 11 + k)));
+      col.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.35 }), 0, y0 + h / 2, 0, spin);
+  }
+  // needle tufts
+  const tuftGeo = new THREE.ConeGeometry(0.075, 0.48, 5); tuftGeo.translate(0, -0.24, 0); tuftGeo.rotateX(Math.PI / 2);
+  const tuftMat = new THREE.MeshStandardMaterial({ roughness: 0.85, envMapIntensity: 0.35 });
+  const N = 2200, tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, N);
+  tufts.castShadow = true;
+  const o = new THREE.Object3D(), tmpC = new THREE.Color();
+  const snowGeo = new THREE.SphereGeometry(0.09, 10, 6);
+  const snow = new THREE.InstancedMesh(snowGeo, M.fluff, 260);
+  let si = 0;
+  for (let i = 0; i < N; i++) {
+    const t = tiers[i % tiers.length], f = Math.sqrt(rnd()), a = rnd() * Math.PI * 2;
+    const rr = t.r * f * (1 + 0.08 * Math.sin(a * 11)), y = t.y0 + t.h * (1 - f) + 0.05;
+    o.position.set(Math.cos(a) * rr, y, Math.sin(a) * rr);
+    o.lookAt(Math.cos(a) * (rr + 1), y - 0.35 - rnd() * 0.3, Math.sin(a) * (rr + 1));
+    o.scale.setScalar(0.7 + rnd() * 0.7); o.updateMatrix(); tufts.setMatrixAt(i, o.matrix);
+    tufts.setColorAt(i, tmpC.setHSL(0.37 + rnd() * 0.05, 0.62, 0.085 + rnd() * 0.09 + (1 - f) * 0.03));
+    if (f > 0.85 && si < 70 && rnd() < 0.08) {
+      o.position.y += 0.07; o.scale.set(0.8 + rnd() * 0.4, 0.55, 0.8 + rnd() * 0.4); o.rotation.set(0, a, 0); o.updateMatrix(); snow.setMatrixAt(si++, o.matrix);
+    }
+  }
+  snow.count = si; snow.castShadow = true;
+  spin.add(tufts, snow);
+  // garland
+  const gp = [];
+  for (let i = 0; i <= 220; i++) {
+    const u = i / 220, y = 0.95 + u * 5.0, a = u * Math.PI * 2 * 3.4, r = 2.62 * (1 - (y - 0.75) / 6.0) + 0.14;
+    gp.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+  }
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gp), 400, 0.03, 6, false), M.gold, 0, 0, 0, spin);
+  // baubles
+  const bMats = [0xc8102e, 0xe3b04b, 0xd9dde3, 0x1f4fb8, 0xc8102e, 0xe3b04b].map(c => new THREE.MeshPhysicalMaterial({ color: c, metalness: 0.85, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05 }));
+  const baubles = [];
+  for (let i = 0; i < 30; i++) {
+    const u = (i + 0.5) / 30, y = 1.0 + u * 4.6, a = i * 2.39996, r = 2.68 * (1 - (y - 0.75) / 6.1) + 0.08;
+    const b = new THREE.Group(); b.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    const s = 0.13 + rnd() * 0.08;
+    mesh(new THREE.SphereGeometry(s, 32, 20), bMats[i % bMats.length], 0, -s, 0, b);
+    mesh(new THREE.CylinderGeometry(s * 0.3, s * 0.3, s * 0.3, 12), M.gold, 0, 0.02, 0, b);
+    spin.add(b); baubles.push({ b, i });
+  }
+  // fairy lights
+  const lightCols = [0xffd36b, 0xff6b7a, 0x8fd8ff, 0xb8ff94];
+  const lMats = lightCols.map(c => new THREE.MeshBasicMaterial({ color: c }));
+  const lights = [];
+  for (let i = 0; i < 64; i++) {
+    const u = (i + 0.5) / 64, y = 0.9 + u * 5.1, a = u * Math.PI * 2 * 5.2 + 0.7, r = 2.66 * (1 - (y - 0.75) / 6.05) + 0.1;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), lMats[i % 4]);
+    m.position.set(Math.cos(a) * r, y, Math.sin(a) * r); spin.add(m);
+    lights.push({ m, c: lightCols[i % 4], p: i * 1.7 });
+  }
+  // star topper
+  const starG = new THREE.ExtrudeGeometry(starShape(0.48, 0.2), { depth: 0.12, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 3 });
+  starG.center();
+  const starMat = new THREE.MeshStandardMaterial({ color: 0xffd36b, metalness: 0.9, roughness: 0.2, emissive: 0xffb020, emissiveIntensity: 0.7 });
+  const star = mesh(starG, starMat, 0, 6.32, 0, tree);
+  // presents (do not spin)
+  const gifts = new THREE.Group(); tree.add(gifts);
+  [[-1.75, 0.95, 0.75, 0.7, 1.9, 0xb10f2b, 0xe0ad4f, 0.3], [1.7, 1.1, 0.85, 0.8, 1.8, 0xe0ad4f, 0xb10f2b, -0.25], [0.3, 0.7, 0.55, 0.55, 2.5, 0x1d3f95, 0xf2ead9, 0.15], [-0.6, 0.55, 0.42, 0.45, 2.75, 0x1f7a4a, 0xe0ad4f, -0.4]]
+    .forEach(([x, w, h, d, z, c, rc, ry]) => {
+      const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry; gifts.add(b);
+      const box = new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.45, clearcoat: 0.6 }), rib = new THREE.MeshPhysicalMaterial({ color: rc, roughness: 0.3, metalness: rc === 0xe0ad4f ? 0.8 : 0, clearcoat: 1 });
+      mesh(new THREE.BoxGeometry(w, h, d), box, 0, h / 2, 0, b);
+      mesh(new THREE.BoxGeometry(w + 0.01, h + 0.01, 0.1), rib, 0, h / 2, 0, b);
+      mesh(new THREE.BoxGeometry(0.1, h + 0.01, d + 0.01), rib, 0, h / 2, 0, b);
+      for (const s of [-1, 1]) { const bow = mesh(new THREE.TorusGeometry(0.11, 0.035, 8, 20), rib, s * 0.1, h + 0.08, 0, b); bow.rotation.set(0, s * 0.5, s * 0.6); }
+    });
+
+  /* ---------- per-frame state ---------- */
+  const v = new THREE.Vector3(), n = new THREE.Vector3();
+  function pose(t, grow, still, popT) {
+    const g = Math.max(0.0001, grow);
+    tree.scale.setScalar(g);
+    spin.rotation.y = still ? 0.35 : 0.35 + t * 0.22;
+    star.rotation.y = still ? 0 : Math.sin(t * 0.8) * 0.5;
+    starMat.emissiveIntensity = still ? 0.8 : 0.6 + 0.35 * Math.sin(t * 2.6);
+    baubles.forEach(({ b, i }) => {
+      const pop = still ? 1 : Math.min(1, Math.max(0, (popT || 0) * 3 - i * 0.12));
+      b.scale.setScalar(Math.max(0.0001, pop));
+      b.rotation.z = still ? 0 : Math.sin(t * 2 + i) * 0.12;
+    });
+    lMats.forEach((m, k) => m.color.setHex(lightCols[k]).multiplyScalar(still ? 1 : 0.45 + 0.75 * Math.pow((Math.sin(t * 3.1 + k * 1.6) + 1) / 2, 2)));
+    const step = still ? 0 : t * 2.4;
+    const bob = still ? 0 : Math.abs(Math.sin(step)) * 0.12;
+    left.position.y = FLOOR + bob; right.position.y = FLOOR + bob;
+    left.rotation.y = 0.28 + (still ? 0 : Math.sin(t * 0.7) * 0.22);
+    right.rotation.y = -0.28 - (still ? 0 : Math.sin(t * 0.7 + 1.2) * 0.22);
+    left.rotation.z = still ? 0 : Math.sin(step) * 0.015;
+    right.rotation.z = still ? 0 : -Math.sin(step) * 0.015;
+  }
+  function glows(t, still) {
+    const out = [];
+    scene.updateMatrixWorld();
+    lights.forEach(({ m, c, p }, i) => {
+      m.getWorldPosition(v); n.copy(m.position).setY(0).normalize().applyQuaternion(spin.getWorldQuaternion(new THREE.Quaternion()));
+      if (n.z < -0.15 || tree.scale.x < 0.6) return;
+      const a = still ? 0.8 : 0.35 + 0.65 * Math.pow((Math.sin(t * 3.1 + (i % 4) * 1.6) + 1) / 2, 2);
+      v.project(camera); out.push({ x: (v.x + 1) / 2 * RW, y: (1 - v.y) / 2 * RH, c, a, r: 9 });
+    });
+    star.getWorldPosition(v); v.project(camera);
+    if (tree.scale.x > 0.5) out.push({ x: (v.x + 1) / 2 * RW, y: (1 - v.y) / 2 * RH, c: 0xffd36b, a: still ? 1 : 0.75 + 0.25 * Math.sin(t * 2.6), r: 46 });
+    return out;
+  }
+
+  let stillCanvas = null, stillGlows = null;
+  return {
+    canvas, RW, RH,
+    render(t, grow, popT) { pose(t, grow, false, popT); renderer.render(scene, camera); return glows(t, false); },
+    still() {
+      if (stillCanvas) return { canvas: stillCanvas, glows: stillGlows };
+      pose(0, 1, true);
+      renderer.setPixelRatio(2); renderer.setSize(RW, RH, false);
+      renderer.render(scene, camera);
+      stillCanvas = document.createElement("canvas"); stillCanvas.width = RW; stillCanvas.height = RH;
+      const c = stillCanvas.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(canvas, 0, 0, RW, RH);
+      stillGlows = glows(0, true);
+      renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
+      return { canvas: stillCanvas, glows: stillGlows };
+    }
+  };
+}
+window.__scene3d = boot().catch(err => { console.warn("3D disabled:", err); return null; });
+</script>
 <style>
 /* Three full-screen steps: department grid → people of that department → the invitation revealed behind opening curtains. */
 :root{
@@ -661,9 +971,13 @@ function drawPoster(ctx,person,lang,opt){
   ctx.beginPath();ctx.moveTo(W/2-dw/2-24,dy-8);ctx.lineTo(W/2-dw/2-56,dy-8);ctx.moveTo(W/2+dw/2+24,dy-8);ctx.lineTo(W/2+dw/2+56,dy-8);ctx.stroke();
   ctx.fillStyle="#f7eedc";mixedLine(ctx,t.date2,W/2,dy+50,580,42,28);
   TREE.top=Math.max(dy+74,1000);
-  if(opt.tree!==false)tree(ctx,{grow:1,t:0,static:true});
   if(opt.toys!==false)hangingToys(ctx,0,true);
-  if(opt.nut!==false){nutcracker(ctx,182,892,400,false);nutcracker(ctx,898,892,400,true);}
+  if(S3still){
+    if(opt.tree!==false||opt.nut!==false){ctx.drawImage(S3still.canvas,0,Y3);drawGlows(ctx,S3still.glows,Y3);}
+  }else{
+    if(opt.tree!==false)tree(ctx,{grow:1,t:0,static:true});
+    if(opt.nut!==false){nutcracker(ctx,182,892,400,false);nutcracker(ctx,898,892,400,true);}
+  }
 
   ctx.fillStyle="rgba(240,214,160,.8)";ctx.font=`600 17px ${SANS}`;spaced(ctx,t.sign,W/2,H-62,1.5);
   frame(ctx);
@@ -682,7 +996,19 @@ function loadFonts(){
   return fontsReady;
 }
 const toBlob=(type,q)=>new Promise(r=>canvas.toBlob(r,type,q));
-async function render(person,lang){await loadFonts();drawPoster(ctx,person,lang);}
+/* 3D nutcrackers + tree (three.js). Falls back to the 2D drawings if WebGL or the library is unavailable. */
+let S3=null,S3still=null;const Y3=840;
+const s3Src=new Promise(r=>{if(window.__scene3d)r(window.__scene3d);else document.addEventListener("DOMContentLoaded",()=>r(window.__scene3d||null),{once:true});});
+const s3Ready=Promise.race([s3Src,new Promise(r=>setTimeout(()=>r(null),9000))])
+  .then(S=>{if(!S)return;try{S3still=S.still();S3=S;}catch(e){S3=null;S3still=null;}}).catch(()=>{});
+function drawGlows(c,gl,y0){
+  c.save();c.globalCompositeOperation="lighter";
+  for(const g of gl){const col="#"+g.c.toString(16).padStart(6,"0"),y=g.y+y0;
+    const gr=c.createRadialGradient(g.x,y,0,g.x,y,g.r);gr.addColorStop(0,col);gr.addColorStop(1,"rgba(0,0,0,0)");
+    c.globalAlpha=g.a*.65;c.fillStyle=gr;c.fillRect(g.x-g.r,y-g.r,g.r*2,g.r*2);}
+  c.restore();
+}
+async function render(person,lang){await loadFonts();await s3Ready;drawPoster(ctx,person,lang);}
 
 /* ---------- Live animated poster ---------- */
 const live=$("live"),lctx=live.getContext("2d");
@@ -719,10 +1045,15 @@ function frameAt(t){
   twinkles.forEach(s=>{const a=Math.pow((Math.sin(t*1.9+s.p)+1)/2,3);sparkle(lctx,s.x,s.y,s.s*(.6+a*.7),a);});
   const st=t*2.6;
   const tg=t-(introMode?1.9:.35),grow=easeBack(clamp01(tg/1.7));
-  tree(lctx,{grow,t,popT:Math.max(0,tg-1.6)*6});
   hangingToys(lctx,t,false);
-  nutcracker(lctx,182,892,400,false,{bob:-Math.abs(Math.sin(st))*6,tilt:Math.sin(st)*.02});
-  nutcracker(lctx,898,892,400,true,{bob:-Math.abs(Math.sin(st))*6,tilt:Math.sin(st)*.02});
+  if(S3){
+    const gl=S3.render(t,grow,Math.max(0,tg-1.6));
+    lctx.drawImage(S3.canvas,0,Y3);drawGlows(lctx,gl,Y3);
+  }else{
+    tree(lctx,{grow,t,popT:Math.max(0,tg-1.6)*6});
+    nutcracker(lctx,182,892,400,false,{bob:-Math.abs(Math.sin(st))*6,tilt:Math.sin(st)*.02});
+    nutcracker(lctx,898,892,400,true,{bob:-Math.abs(Math.sin(st))*6,tilt:Math.sin(st)*.02});
+  }
   const k=((t+3.6)%5)/1.5;
   if(k<1){
     const x=-260+k*(W+520);
@@ -751,11 +1082,11 @@ function frameAt(t){
 }
 function liveLoop(now){if(!liveOn)return;frameAt((now-t0)/1000);requestAnimationFrame(liveLoop);}
 function startLive(force){
-  if(REDUCED&&!force){frameAt(0);return;}
+  if(REDUCED&&!force){frameAt(12);return;}
   if(liveOn)return;liveOn=true;t0=performance.now();requestAnimationFrame(liveLoop);
 }
 function stopLive(){liveOn=false;}
-async function prepareLive(p,lang){await loadFonts();drawPoster(bctx,p,lang,{nut:false,tree:false,toys:false,mask:mctx});frameAt(0);}
+async function prepareLive(p,lang){await loadFonts();await s3Ready;drawPoster(bctx,p,lang,{nut:false,tree:false,toys:false,mask:mctx});frameAt(0);}
 
 /* ---------- Background music (looped chorus with crossfade) ---------- */
 const Music=(()=>{
