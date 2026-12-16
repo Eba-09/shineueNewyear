@@ -556,7 +556,7 @@ details.admin[open] summary .arr{transform:rotate(180deg)}
       <h1 class="rise" style="--i:3">Шинэ жилийн <em>урилга</em></h1>
       <div class="pills rise" style="--i:4">
         <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>12 сарын 25, Баасан</span>
-        <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>19:00 цаг</span>
+        <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>18:00 цаг</span>
         <span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Grand Hill ресторан</span>
       </div>
     </header>
@@ -686,13 +686,13 @@ const T = {
       greet:"Эрхэм хүндэт", general:"Эрхэм хамт олон",
       body:"Амжилт бүтээлээр дүүрэн улиран одож буй оноо үдэж, аз жаргал, инээд хөөрөөр дүүрэн шинэ оноо хамтдаа угтах Шинэ жилийн баярын цэнгүүнд хүрэлцэн ирэхийг урьж байна.",
       slogan:"Шинэ он — Шинэ боломж, Шинэ үе — Шинэ амжилт!",
-      date1:"12 САРЫН 25 · БААСАН ГАРАГ", date2:"19:00 цагт · Grand Hill ресторан",
+      date1:"12 САРЫН 25 · БААСАН ГАРАГ", date2:"18:00 цагт · Grand Hill ресторан",
       sign:"Хүндэтгэсэн: Шинэ үе сургууль"},
   en:{eyebrow:"NEW YEAR CELEBRATION INVITATION", t1:"The Nutcracker’s", t2:"Magical Evening", year:"2027",
       greet:"Dear", general:"Dear Colleagues",
       body:"As we bid farewell to a year full of achievements and welcome a new one filled with joy and laughter, we cordially invite you to our New Year celebration.",
       slogan:"New Year — New Chances, New Generation — New Success!",
-      date1:"FRIDAY · DECEMBER 25", date2:"7:00 PM · Grand Hill Restaurant",
+      date1:"FRIDAY · DECEMBER 25", date2:"6:00 PM · Grand Hill Restaurant",
       sign:"With respect, Shine Uye School"}
 };
 
@@ -1396,7 +1396,7 @@ async function downloadZip(){
   }
 }
 function mentionText(){
-  const lines=["Шинэ жилийн баярын урилга","12 сарын 25, 19:00 цаг · Grand Hill ресторан",""];
+  const lines=["Шинэ жилийн баярын урилга","12 сарын 25, 18:00 цаг · Grand Hill ресторан",""];
   DEPTS.forEach((d,i)=>{const ps=PEOPLE.filter(p=>p.d===i);if(ps.length)lines.push(`${d.mn}: ${ps.map(p=>p.n).join(", ")}`);});
   return lines.join("\n");
 }
