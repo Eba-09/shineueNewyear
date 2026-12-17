@@ -591,6 +591,7 @@ details.admin[open] summary .arr{transform:rotate(180deg)}
           <div class="stat"><b id="sDept">0</b><span>Тэнхим</span></div>
         </div>
         <button class="btn btn-ghost" id="bGeneral" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>Ерөнхий постер (нэргүй)</button>
+        <button class="btn btn-ghost" id="bGenVid" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg><span id="genVidL">Ерөнхий постер видео (дуутай)</span></button>
         <button class="btn btn-ghost" id="bZip" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg><span id="zipLabel">Бүх урилгыг ZIP-ээр татах</span></button>
         <button class="btn btn-ghost" id="bCopy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Мэншион хийх нэрсийг хуулах</button>
         <div class="progress" id="prog"><i></i></div>
@@ -636,7 +637,7 @@ details.admin[open] summary .arr{transform:rotate(180deg)}
         <button class="btn btn-ghost" id="bPdf" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 14h6M9 17h4"/></svg>PDF татах</button>
         <button class="btn btn-video" id="bVid" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg><span id="vidL">Видео (дуутай)</span></button>
       </div>
-      <p class="hint">Видео нь 16 секунд, хөдөлгөөнтэй, дуутай. Бичлэг дуустал хуудсаа нээлттэй байлгаарай. Утсаар зураг татагдахгүй бол урилга дээр удаан дарж хадгална уу.</p>
+      <p class="hint">Видео нь 16 секунд, хөдөлгөөнтэй, дуутай. Бэлэн болтол хуудсаа нээлттэй байлгаарай. Утсаар зураг татагдахгүй бол урилга дээр удаан дарж хадгална уу.</p>
     </div>
   </section>
 </main>
@@ -683,13 +684,13 @@ const nameFor=(p,lang)=>lang==="en"?latin(p.n):p.n;
 /* ---------- Invitation text ---------- */
 const T = {
   mn:{eyebrow:"ШИНЭ ЖИЛИЙН БАЯРЫН УРИЛГА", t1:"Цөмөөхэйн", t2:"шидэт үдэш", year:"2027",
-      greet:"Эрхэм хүндэт", general:"Эрхэм хамт олон",
+      greet:"Эрхэм хүндэт", general:"Нийт багш, ажилчид та бүхнийг",
       body:"Амжилт бүтээлээр дүүрэн улиран одож буй оноо үдэж, аз жаргал, инээд хөөрөөр дүүрэн шинэ оноо хамтдаа угтах Шинэ жилийн баярын цэнгүүнд хүрэлцэн ирэхийг урьж байна.",
       slogan:"Шинэ он — Шинэ боломж, Шинэ үе — Шинэ амжилт!",
       date1:"12 САРЫН 25 · БААСАН ГАРАГ", date2:"18:00 цагт · Grand Hill ресторан",
       sign:"Хүндэтгэсэн: Шинэ үе сургууль"},
   en:{eyebrow:"NEW YEAR CELEBRATION INVITATION", t1:"The Nutcracker’s", t2:"Magical Evening", year:"2027",
-      greet:"Dear", general:"Dear Colleagues",
+      greet:"Dear", general:"Teachers and Staff",
       body:"As we bid farewell to a year full of achievements and welcome a new one filled with joy and laughter, we cordially invite you to our New Year celebration.",
       slogan:"New Year — New Chances, New Generation — New Success!",
       date1:"FRIDAY · DECEMBER 25", date2:"6:00 PM · Grand Hill Restaurant",
@@ -944,7 +945,7 @@ function drawPoster(ctx,person,lang,opt){
   ctx.strokeStyle=goldGrad(ctx,ry,ry+rh);ctx.lineWidth=3.5;ctx.stroke();
   ctx.strokeStyle="rgba(240,205,130,.45)";ctx.lineWidth=1.2;rr(ctx,rx+9,ry+9,rw-18,rh-18,6);ctx.stroke();
 
-  const name=isGeneral?"":nameFor(person,lang);
+  const name=isGeneral?t.general:nameFor(person,lang);
   const size=fitFont(ctx,name,rw-70,88,40,s=>`700 ${s}px ${DISPLAY}`);
   ctx.fillStyle="#fff4dc";ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=8;ctx.shadowOffsetY=2;
   if(name){ctx.fillText(name,W/2,ry+rh/2+size*.32);M(ctx.font,name,W/2,ry+rh/2+size*.32);}noShadow(ctx);
@@ -1120,7 +1121,7 @@ const Music=(()=>{
   function mute(){on=false;if(!ac)return;out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(0,ac.currentTime,.12);}
   async function restartForRecording(){const ok=await ensure();if(!ok)return false;try{await ac.resume();}catch(_){}startLoop();return true;}
   return{ensure,play,mute,restartForRecording,
-    get on(){return on;},get ac(){return ac;},get stream(){return recDest?recDest.stream:null;},get recGain(){return recG;}};
+    get on(){return on;},get ac(){return ac;},get buffer(){return buf;},get stream(){return recDest?recDest.stream:null;},get recGain(){return recG;}};
 })();
 function musicPref(){try{return localStorage.getItem("ny-music")!=="off";}catch(_){return true;}}
 function setMusicPref(v){try{localStorage.setItem("ny-music",v?"on":"off");}catch(_){}}
@@ -1141,17 +1142,63 @@ document.addEventListener("keydown",firstGesture,true);
 /* ---------- Video (animated poster + music) ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let recording=false;
-async function recordVideo(){
-  if(recording)return;
-  if(!window.MediaRecorder||!live.captureStream){toast("Энэ хөтөч видео бичиж чадахгүй байна. Chrome эсвэл Safari-ийн шинэ хувилбар ашиглана уу");return;}
-  recording=true;setBusy(true);
-  const poster=$("poster"),label=$("vidL"),DUR=16;
+const VDUR=16,VFPS=30;
+/* Draws every frame at its exact time and encodes it, so a slow device never drops frames.
+   Returns null when the browser lacks H.264/AAC encoding (recordLive is used instead). */
+async function encodeVideo(onProgress){
+  if(!window.VideoEncoder||!window.AudioEncoder||!window.OfflineAudioContext)return null;
+  const RATE=48000;
+  const vc={codec:"avc1.640028",width:W,height:H,bitrate:10000000,framerate:VFPS,latencyMode:"quality"};
+  const acfg={codec:"mp4a.40.2",sampleRate:RATE,numberOfChannels:2,bitrate:192000};
+  if(!(await VideoEncoder.isConfigSupported(vc)).supported||!(await AudioEncoder.isConfigSupported(acfg)).supported)return null;
+  if(!(await Music.ensure()))return null;
+  const {Muxer,ArrayBufferTarget}=await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs");
+  const muxer=new Muxer({target:new ArrayBufferTarget(),fastStart:"in-memory",
+    video:{codec:"avc",width:W,height:H,frameRate:VFPS},audio:{codec:"aac",sampleRate:RATE,numberOfChannels:2}});
+  let err=null;const fail=e=>{err=err||e;};
+  const ve=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:fail});
+  const ae=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:fail});
+  try{
+    ve.configure(vc);ae.configure(acfg);
+    // music: crossfaded repeats, fading out at the end
+    const oc=new OfflineAudioContext(2,VDUR*RATE,RATE),end=oc.createGain(),D=Music.buffer.duration,X=1.6;
+    end.connect(oc.destination);end.gain.setValueAtTime(1,VDUR-1.9);end.gain.linearRampToValueAtTime(0,VDUR-.1);
+    for(let at=0;at<VDUR;at+=D-X){
+      const src=oc.createBufferSource(),g=oc.createGain();src.buffer=Music.buffer;
+      g.gain.setValueAtTime(at?0:1,at);g.gain.linearRampToValueAtTime(1,at+X);
+      g.gain.setValueAtTime(1,at+D-X);g.gain.linearRampToValueAtTime(0,at+D);
+      src.connect(g);g.connect(end);src.start(at);
+    }
+    const pcm=await oc.startRendering(),L=pcm.getChannelData(0),R=pcm.getChannelData(1);
+    for(let i=0;i<L.length;i+=4800){
+      const n=Math.min(4800,L.length-i),data=new Float32Array(n*2);
+      data.set(L.subarray(i,i+n),0);data.set(R.subarray(i,i+n),n);
+      const ad=new AudioData({format:"f32-planar",sampleRate:RATE,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/RATE*1e6),data});
+      ae.encode(ad);ad.close();
+    }
+    const total=VDUR*VFPS;
+    for(let i=0;i<total;i++){
+      if(err)throw err;
+      frameAt(i/VFPS);
+      const f=new VideoFrame(live,{timestamp:Math.round(i*1e6/VFPS),duration:Math.round(1e6/VFPS)});
+      ve.encode(f,{keyFrame:i%(VFPS*2)===0});f.close();
+      if(i%8===0){onProgress(Math.round(i/total*100));await sleep(0);}
+      while(ve.encodeQueueSize>6&&!err)await sleep(4);
+    }
+    await ve.flush();await ae.flush();if(err)throw err;
+    muxer.finalize();
+    return new Blob([muxer.target.buffer],{type:"video/mp4"});
+  }finally{[ve,ae].forEach(e=>{if(e.state!=="closed")e.close();});}
+}
+/* Fallback: real-time screen recording of the live canvas. */
+async function recordLive(onSecond){
+  if(!window.MediaRecorder||!live.captureStream)return null;
   let vs=null;
   try{
     const audioOk=await Music.restartForRecording();
     const ac=Music.ac,rg=Music.recGain;
     if(audioOk&&rg){rg.gain.cancelScheduledValues(ac.currentTime);rg.gain.setValueAtTime(1,ac.currentTime);}
-    vs=live.captureStream(30);
+    vs=live.captureStream(VFPS);
     const tracks=[...vs.getVideoTracks()];
     if(audioOk&&Music.stream)tracks.push(...Music.stream.getAudioTracks());
     const types=['video/mp4;codecs="avc1.42E01E, mp4a.40.2"',"video/mp4;codecs=avc1,mp4a.40.2","video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
@@ -1159,26 +1206,40 @@ async function recordVideo(){
     const rec=new MediaRecorder(new MediaStream(tracks),type?{mimeType:type,videoBitsPerSecond:8000000,audioBitsPerSecond:160000}:undefined);
     const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
     const stopped=new Promise(r=>{rec.onstop=r;});
-    stopLive();introMode=true;startLive(true);
-    rec.start(500);poster.classList.add("recording");
-    toast("Видео бичиж байна. Хуудсаа нээлттэй байлгаарай");
-    for(let s=DUR;s>0;s--){
-      label.textContent=`Бичиж байна… ${s}с`;$("recT").textContent=`Бичиж байна · ${s}с`;
+    stopLive();startLive(true);rec.start(500);
+    for(let s=VDUR;s>0;s--){
+      onSecond(s);
       if(s===2&&audioOk&&rg)rg.gain.linearRampToValueAtTime(0,ac.currentTime+1.8);
       await sleep(1000);
     }
     rec.stop();await stopped;
-    const mime=(rec.mimeType||type||"video/webm").split(";")[0];
-    const blob=new Blob(chunks,{type:mime});
-    if(!blob.size)throw new Error("empty");
-    label.textContent="Хадгалж байна…";
-    await saveFile(fileBase(state.sel,state.lang)+(mime.includes("mp4")?".mp4":".webm"),blob);
+    return new Blob(chunks,{type:(rec.mimeType||type||"video/webm").split(";")[0]});
+  }finally{if(vs)vs.getTracks().forEach(t=>t.stop());}
+}
+/* general = the nameless main poster, made from the home screen */
+async function recordVideo(general){
+  if(recording)return;
+  recording=true;setBusy(true);
+  const poster=$("poster"),label=$(general?"genVidL":"vidL"),idle=label.textContent;
+  const person=general?null:state.sel,lang=general?"mn":state.lang,main=document.querySelector("main");
+  const status=t=>{label.textContent=t;$("recT").textContent=t;};
+  try{
+    Music.ensure();main.inert=true;status("Бэлтгэж байна…");
+    toast("Видео бэлтгэж байна. Хуудсаа нээлттэй байлгаарай");
+    stopLive();if(general)await prepareLive(null,lang);
+    introMode=true;poster.classList.add("recording");
+    let blob=null;
+    try{blob=await encodeVideo(p=>status(`Видео бэлтгэж байна… ${p}%`));}catch(e){console.warn("encodeVideo failed:",e);}
+    if(!blob)blob=await recordLive(s=>status(`Бичиж байна… ${s}с`));
+    if(!blob){toast("Энэ хөтөч видео бичиж чадахгүй байна. Chrome эсвэл Safari-ийн шинэ хувилбар ашиглана уу");return;}
+    if(!blob.size||(general?cur!=="home":state.sel!==person))throw new Error("interrupted");
+    status("Хадгалж байна…");
+    await saveFile(fileBase(person,lang)+(blob.type.includes("mp4")?".mp4":".webm"),blob);
   }catch(e){toast("Видео бичихэд алдаа гарлаа. Дахин оролдоно уу");}
   finally{
-    if(vs)vs.getTracks().forEach(t=>t.stop());
-    introMode=false;poster.classList.remove("recording");label.textContent="Видео (дуутай)";
-    recording=false;setBusy(false);
-    if(REDUCED){stopLive();frameAt(0);}
+    introMode=false;poster.classList.remove("recording");label.textContent=idle;
+    main.inert=false;stopLive();recording=false;setBusy(false);
+    if(!general)startLive();
   }
 }
 
@@ -1355,7 +1416,7 @@ async function saveFile(filename,blob){
 }
 const safe=s=>s.replace(/[\\/:*?"<>|]/g,"").trim();
 const fileBase=(p,lang)=>p?`${lang==="en"?"Invitation":"Урилга"}_${safe(nameFor(p,lang))}`:"Урилга_Шинэ_жил_2027";
-function setBusy(on){["bPng","bPdf","bBack","bVid"].forEach(id=>$(id).disabled=on);document.querySelectorAll(".seg button").forEach(b=>b.disabled=on);}
+function setBusy(on){["bPng","bPdf","bBack","bVid","bGeneral","bGenVid","bZip"].forEach(id=>$(id).disabled=on);document.querySelectorAll(".seg button").forEach(b=>b.disabled=on);}
 async function downloadPng(p,lang){
   setBusy(true);
   try{await render(p,lang);await saveFile(fileBase(p,lang)+".png",await toBlob("image/png"));}
@@ -1421,7 +1482,8 @@ document.querySelector(".seg").addEventListener("click",async e=>{
 });
 $("bPng").addEventListener("click",()=>downloadPng(state.sel,state.lang));
 $("bPdf").addEventListener("click",()=>downloadPdf(state.sel,state.lang));
-$("bVid").addEventListener("click",recordVideo);
+$("bVid").addEventListener("click",()=>recordVideo(false));
+$("bGenVid").addEventListener("click",()=>recordVideo(true));
 $("music").addEventListener("click",toggleMusic);
 $("bGeneral").addEventListener("click",()=>downloadPng(null,"mn"));
 $("bZip").addEventListener("click",downloadZip);
