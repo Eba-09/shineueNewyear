@@ -5,6 +5,7 @@
   python ilgeeh.py --send        жагсаалтын бүх хүнд илгээх
   python ilgeeh.py --send --only 36-40,45     зөвхөн эдгээр №
   python ilgeeh.py --send --skip 41,53        эдгээр №-ийг алгасах
+  python ilgeeh.py --send --attending         зөвхөн "Орох эсэх" = 1 хүмүүст
 
 App Password-ийг ажиллуулах үед асууна. Хаана ч хадгалахгүй.
 Илгээсэн хүмүүс ilgeesen.csv-д бичигдэх тул дахин ажиллуулахад давхар очихгүй.
@@ -138,6 +139,7 @@ def main():
     mode.add_argument("--send", action="store_true")
     ap.add_argument("--only", metavar="№")
     ap.add_argument("--skip", metavar="№")
+    ap.add_argument("--attending", action="store_true", help="зөвхөн оролцох (1) хүмүүс")
     a = ap.parse_args()
 
     subject, body, people = read_xlsx()
@@ -146,8 +148,10 @@ def main():
         sys.exit(f"Excel-д байхгүй №: {sorted(only - {p['no'] for p in people})}")
     todo, seen = [], set()
     print(f"Гарчиг: {subject}\n")
+    if a.attending:
+        print("Зөвхөн оролцох (1) хүмүүс. 0 гэж тэмдэглэсэн хүмүүст илгээхгүй.\n")
     for p in people:
-        if (only and p["no"] not in only) or p["no"] in skip:
+        if (only and p["no"] not in only) or p["no"] in skip or (a.attending and not p["attends"]):
             continue
         why = ("өмнө илгээсэн" if p["key"] in done or p["sent"] else
                "мэйл хаяг буруу/хоосон" if not re.fullmatch(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", p["email"], re.A) else
