@@ -515,6 +515,8 @@ details.admin[open] summary .arr{transform:rotate(180deg)}
 .inapp .btn{flex:none;padding:8px 12px;font-size:13px;min-height:0}
 .getbox{text-align:center;max-height:calc(100vh - 32px);overflow:auto}
 .getbox img{max-width:100%;max-height:46vh;border-radius:10px;align-self:center}
+#getLink{text-decoration:none}
+#getInApp{display:flex;flex-direction:column;gap:12px}#getInApp[hidden]{display:none}
 .getbox ol{text-align:left;margin:0;padding-left:20px;font-size:13.5px;line-height:1.6;color:var(--cream)}
 .dlg-box{width:min(640px,100%);background:var(--night-2);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .dlg textarea{width:100%;height:min(50vh,360px);border-radius:10px;border:1px solid var(--line);background:rgba(5,10,30,.6);color:var(--cream);padding:12px;font:13px/1.55 var(--body);resize:vertical}
@@ -542,7 +544,7 @@ details.admin[open] summary .arr{transform:rotate(180deg)}
 </style>
 </head>
 <body class="closed">
-<div class="inapp" id="inapp" hidden><span>Facebook, Instagram дотроос урилга татагдахгүй байж магадгүй. Хөтчөөр нээнэ үү.</span><button class="btn btn-gold" type="button" data-open-browser>Хөтчөөр нээх</button></div>
+<div class="inapp" id="inapp" hidden><span>Апп дотроос (Facebook, Instagram, Gmail) урилга татагдахгүй байж магадгүй. Chrome эсвэл Safari-аар нээнэ үү.</span><button class="btn btn-gold" type="button" data-open-browser>Хөтчөөр нээх</button></div>
 <canvas id="snow" aria-hidden="true"></canvas>
 <div class="curtain l" aria-hidden="true"></div>
 <div class="curtain r" aria-hidden="true"></div>
@@ -656,12 +658,15 @@ details.admin[open] summary .arr{transform:rotate(180deg)}
     <img id="getImg" alt="Урилга" hidden>
     <p class="small" id="getMsg"></p>
     <button class="btn btn-gold" id="getShare" type="button" hidden>Хадгалах / Хуваалцах</button>
+    <a class="btn btn-ghost" id="getLink" download>Шууд татах</a>
+    <div id="getInApp" hidden>
     <button class="btn btn-ghost" type="button" data-open-browser>Chrome / Safari-аар нээх</button>
     <ol>
       <li>Баруун дээд буланд байгаа <b>⋯</b> эсвэл <b>⋮</b> товчийг дарна.</li>
       <li><b>Open in browser</b> / <b>Open in external browser</b> / <b>Safari-аар нээх</b> гэснийг сонгоно.</li>
       <li>Нээгдсэн хуудсан дээр дахин татах товчоо дарна.</li>
     </ol>
+    </div>
     <button class="btn btn-plain" id="getClose" type="button">Хаах</button>
   </div>
 </div>
@@ -1357,15 +1362,13 @@ async function swapTo(name){
   window.scrollTo(0,0);cur=name;
 }
 
-let previewUrl=null;
 async function paintPoster(){
   const p=state.sel,lang=state.lang;
   await render(p,lang);
   const blob=await toBlob("image/png");
-  const url=URL.createObjectURL(blob),img=$("img");
-  img.src=url;
+  const img=$("img");
+  img.src=await toDataUrl(blob);  // data: URL so long-press "Save image" works on phones
   await prepareLive(p,lang);
-  if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=url;
   img.alt=`${nameFor(p,lang)} — шинэ жилийн урилга`;
   $("whoL").textContent=lang==="en"?DEPTS[p.d].en:(p.r||DEPTS[p.d].mn);
   $("whoN").textContent=nameFor(p,lang);
@@ -1422,9 +1425,12 @@ addEventListener("hashchange",()=>{if(!KEY)route(location.hash.slice(1)||"home")
 const dlReady=(window.claude&&typeof window.claude.use==="function")?window.claude.use("downloads").catch(()=>null):Promise.resolve(null);
 const getDl=()=>Promise.race([dlReady,new Promise(r=>setTimeout(()=>r(null),2500))]);
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),3400);}
-/* Facebook / Instagram / Messenger in-app browsers ignore <a download>. */
-const IN_APP=/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram|Messenger|MessengerLite/i.test(navigator.userAgent||"");
-const IS_ANDROID=/Android/i.test(navigator.userAgent||"");
+/* Facebook / Instagram / Messenger / Gmail / Google app in-app browsers ignore <a download>. */
+const UA=navigator.userAgent||"";
+const IN_APP=/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Instagram|Messenger|MessengerLite|GSA\/|GmailiOS|; wv\)/i.test(UA);
+/* Phones: blob downloads and long-press on blob: images are unreliable, so every phone gets the save dialog. */
+const IS_MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+const IS_ANDROID=/Android/i.test(UA);
 function openInBrowser(){
   const url=location.href;
   if(IS_ANDROID){
@@ -1434,24 +1440,31 @@ function openInBrowser(){
   }
   setTimeout(()=>{if(document.visibilityState==="visible")toast("Нээгдэхгүй бол ⋯ товч дээр дараад \"Open in browser\" гэснийг сонгоно уу");},1500);
 }
+const toDataUrl=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(blob);});
 let getUrl=null;
-function inAppSave(filename,blob){
+async function mobileSave(filename,blob){
   const file=new File([blob],filename,{type:blob.type});
-  const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
-  const img=$("getImg"),isImg=blob.type.startsWith("image/");
+  let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));}catch(_){}
+  const img=$("getImg"),link=$("getLink"),isImg=blob.type.startsWith("image/");
   if(getUrl)URL.revokeObjectURL(getUrl);getUrl=null;
-  if(isImg){getUrl=URL.createObjectURL(blob);img.src=getUrl;}
+  // images as data: URLs — long-press "Save image" fails on blob: URLs in many phone browsers
+  const href=isImg?await toDataUrl(blob):(getUrl=URL.createObjectURL(blob));
+  if(isImg)img.src=href;
   img.hidden=!isImg;
-  $("getMsg").textContent=canShare?"\"Хадгалах / Хуваалцах\" дээр дараад \"Save\" эсвэл \"Хадгалах\"-ыг сонгоно уу."+(isImg?" Эсвэл зураг дээр удаан дарж хадгална.":"")
-    :isImg?"Зураг дээр удаан дараад \"Хадгалах\" (Save image)-ыг сонгоно уу. Болохгүй бол хөтчөөр нээнэ үү."
-    :"Facebook, Instagram дотроос видео татах боломжгүй. Хуудсаа Chrome эсвэл Safari-аар нээгээд дахин татна уу.";
+  link.href=href;link.download=filename;
+  const how=isImg?"зураг дээр удаан дараад \"Зургийг хадгалах\" (Save image / Download image)-ыг сонгоно уу":"";
+  $("getMsg").textContent=(canShare?"\"Хадгалах / Хуваалцах\" дээр дараад "+(isImg?"\"Save Image\"":"\"Save Video\"")+" эсвэл \"Хадгалах\"-ыг сонгоно уу."+(isImg?" Эсвэл "+how+".":"")
+    :isImg?how.charAt(0).toUpperCase()+how.slice(1)+"."
+    :"\"Шууд татах\" дээр дарна уу.")
+    +(IN_APP?" Болохгүй бол хуудсаа Chrome эсвэл Safari-аар нээнэ үү.":"");
   $("getShare").hidden=!canShare;
-  $("getShare").onclick=async()=>{try{await navigator.share({files:[file],title:filename});}catch(e){if(e&&e.name!=="AbortError")toast("Хадгалж чадсангүй. Хөтчөөр нээнэ үү");}};
+  $("getShare").onclick=async()=>{try{await navigator.share({files:[file]});}catch(e){if(e&&e.name!=="AbortError")toast("Болсонгүй. \"Шууд татах\"-ыг оролдоно уу");}};
+  $("getInApp").hidden=!IN_APP;
   $("getDlg").classList.add("show");
   return false;
 }
 async function saveFile(filename,blob){
-  if(IN_APP)return inAppSave(filename,blob);
+  if(IN_APP||IS_MOBILE)return mobileSave(filename,blob);
   const dl=await getDl();
   if(dl){
     try{await dl.save({filename,data:blob});toast("Татаж авлаа");return true;}
@@ -1469,7 +1482,7 @@ const safe=s=>s.replace(/[\\/:*?"<>|]/g,"").trim();
 const fileBase=(p,lang)=>p?`${lang==="en"?"Invitation":"Урилга"}_${safe(nameFor(p,lang))}`:"Урилга_Шинэ_жил_2027";
 function setBusy(on){["bPng","bPdf","bBack","bVid","bGeneral","bGenVid","bZip"].forEach(id=>$(id).disabled=on);document.querySelectorAll(".seg button").forEach(b=>b.disabled=on);}
 async function downloadPng(p,lang){
-  setBusy(true);
+  setBusy(true);if(IS_MOBILE)toast("Зураг бэлтгэж байна…");
   try{await render(p,lang);await saveFile(fileBase(p,lang)+".png",await toBlob("image/png"));}
   finally{setBusy(false);}
 }

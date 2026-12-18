@@ -22,7 +22,8 @@ XLSX = HERE / "Шинэ жилийн урилга илгээх.xlsx"
 LOG = HERE / "ilgeesen.csv"
 SITE = "https://shineueshinejil.vercel.app/"
 FROM_NAME = "ММЗТ-н хамт олон"
-LINK_WORD = "Урилгын линк"
+LINK_WORD = "Урилгын линк"  # Excel-ийн текст дэх линкийн байр
+LINK_TEXT = '"Цөмөөхэйн шидэт үдэш" шинэ жилийн баярын урилга'  # мэйлд линктэй харагдах текст
 PAUSE = 4
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 LAT = dict(zip("абвгдеёжзийклмноөпрстуүфхцчшщъыьэюя",
@@ -115,12 +116,11 @@ def build(p, subject, body, sender, to):
     msg["From"] = formataddr((FROM_NAME, sender))
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(domain=sender.split("@")[1])
-    msg.set_content(body.replace(LINK_WORD, f"{LINK_WORD}: {p['link']}"))
-    button = (f'<a href="{html.escape(p["link"])}" style="display:inline-block;background:#a3142c;color:#ffffff;'
-              f'text-decoration:none;font-weight:bold;padding:13px 28px;border-radius:8px">{LINK_WORD}</a>')
-    paras = "".join(f'<p style="margin:0 0 14px">{button if l.strip() == LINK_WORD else html.escape(l.strip())}</p>'
+    msg.set_content(body.replace(LINK_WORD, f"{LINK_TEXT}: {p['link']}"))
+    link = f'<a href="{html.escape(p["link"])}" style="color:#1a0dab;text-decoration:underline">{html.escape(LINK_TEXT)}</a>'
+    paras = "".join(f'<div>{link if l.strip() == LINK_WORD else html.escape(l.strip())}</div>'
                     for l in body.splitlines() if l.strip())
-    msg.add_alternative('<html><body><div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;'
+    msg.add_alternative('<html><body><div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;'
                         f'color:#1c1c28;max-width:600px">{paras}</div></body></html>', subtype="html")
     return msg
 
