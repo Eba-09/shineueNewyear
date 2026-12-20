@@ -33,7 +33,7 @@ const EN_BODY = [
   'We warmly invite you to join us for "The Nutcracker\'s Magical Evening", a New Year celebration full of joy and warmth.',
   LINK_WORD,
   'Let us proudly bid farewell to a year of hard work and dedication, and welcome the New Year with happiness, energy and inspiration.',
-  'With respect, Shine Uye School',
+  'With respect, Shine Ue School',
 ].join('\n');
 
 function onOpen() {
